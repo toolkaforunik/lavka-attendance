@@ -98,6 +98,7 @@ const App = () => {
       // Проверяем требование email кода
       if (errorStr.includes("Требуется ввод кода из email") ||
           errorStr.includes("email code required")) {
+        setError(null);
         setScreen('emailCode');
       }
       // Проверяем все возможные варианты текста ошибки авторизации
@@ -135,12 +136,18 @@ const App = () => {
     try {
       const data = await apiService.checkUserAuth(initData);
       setUserData(data);
+      setError(null);
       setScreen('main');
     } catch (error) {
       const errorStr = String(error);
-      // После успешной отправки email кода НЕ возвращаемся на экран ввода кода,
-      // чтобы не создавать бесконечный цикл
-      setError(errorStr || "Ошибка загрузки данных после подтверждения email");
+      // Если снова требуется email код — остаёмся на экране ввода кода
+      if (errorStr.includes("Требуется ввод кода из email") ||
+          errorStr.includes("email code required")) {
+        setError(null);
+        setScreen('emailCode');
+      } else {
+        setError(errorStr || "Ошибка загрузки данных после подтверждения email");
+      }
     } finally {
       setLoading(false);
     }
@@ -206,7 +213,7 @@ const App = () => {
   }
 
   // Show error message
-  if (error && screen !== 'unauthorized' && screen !== 'login') {
+  if (error && screen !== 'unauthorized' && screen !== 'login' && screen !== 'emailCode') {
     return (
         <div
             className="p-4 w-full max-w-md mx-auto min-h-screen flex flex-col justify-center items-center"
