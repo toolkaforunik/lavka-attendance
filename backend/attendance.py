@@ -302,7 +302,16 @@ async def get_us_info(db, tgID, user_agent=None, notify_on_2fa=False):
                 # ПЕРЕД re-auth, чтобы не запускать новый email code цикл.
                 # Re-auth создаёт новую Keycloak сессию и требует email код,
                 # что приводит к бесконечному циклу, если get_me_info нестабилен.
+                # НО: если уже есть активная email code сессия, значит куки
+                # точно мёртвые — нужно показать форму ввода кода, а не фоллбэк.
                 try:
+                    existing_session = await db.get_email_code_session(tgID)
+                    if existing_session:
+                        logger.info(
+                            f"get_me_info failed for {tgID} and active email code "
+                            f"session exists — requiring email code instead of FIO fallback"
+                        )
+                        raise EmailCodeRequiredError(tg_user_id=tgID, source="refresh")
                     user_by_id = await db.get_user_by_id(tgID)
                     saved_fio = user_by_id.get("fio") if user_by_id else None
                     if saved_fio:
@@ -311,6 +320,8 @@ async def get_us_info(db, tgID, user_agent=None, notify_on_2fa=False):
                             f"to avoid re-auth email code loop"
                         )
                         return saved_fio
+                except EmailCodeRequiredError:
+                    raise
                 except Exception:
                     pass
 
