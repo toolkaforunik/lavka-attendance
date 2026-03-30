@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, apiGet } from '../config/api';
+import { API_ENDPOINTS, apiGet, apiPost } from '../config/api';
 import { determineErrorType, ERROR_TYPES } from './apiService';
 import { isDemoMode, demoDelay, DEMO_POINTS } from '../demo/mockData';
 
@@ -66,6 +66,19 @@ const pointsService = {
 
             throw error;
         }
+    },
+
+    /**
+     * Сравнение баллов нескольких пользователей
+     * @param {string} initData - Данные инициализации Telegram
+     * @param {number[]} userIds - Список Telegram ID для сравнения
+     * @returns {Promise} - Промис с данными сравнения
+     */
+    comparePoints: async (initData, userIds) => {
+        return apiPost(API_ENDPOINTS.GET_POINTS_COMPARE, {
+            initData,
+            user_ids: userIds,
+        });
     }
 };
 

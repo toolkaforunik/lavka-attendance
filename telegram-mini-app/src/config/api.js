@@ -50,6 +50,7 @@ export const API_ENDPOINTS = {
     ADD_PROXY: 'add_proxy',
     GET_COUNT_USERS: 'get_count_users',
     GET_POINTS: 'get_points',
+    GET_POINTS_COMPARE: 'get_points_compare',
 
     // Расписание
     GET_SCHEDULE: 'schedule/',

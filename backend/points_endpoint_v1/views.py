@@ -8,7 +8,7 @@ from backend.utils_helper import db
 
 logger = logging.getLogger(__name__)
 
-from .crud import _getter_pr
+from .crud import _get_compare_points, _getter_pr
 
 router = APIRouter(prefix="/api", tags=["Point"])
 
@@ -45,5 +45,53 @@ async def get_us_point(tg_userid=Depends(init_data)):
             detail="Failed to retrieve points",
         )
 
+    finally:
+        await db.disconnect()
+
+
+@router.post("/get_points_compare")
+async def get_points_compare(data: dict, tg_userid=Depends(init_data)):
+    """
+    Сравнение баллов БРС нескольких пользователей из одной группы.
+
+    Args:
+        data: Словарь с ключом "user_ids" — список Telegram ID для сравнения
+        tg_userid: Telegram ID запрашивающего пользователя
+
+    Returns:
+        Словарь с баллами выбранных пользователей
+    """
+    try:
+        await db.connect()
+
+        user_ids = data.get("user_ids", [])
+        if not user_ids or not isinstance(user_ids, list):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="user_ids is required and must be a list",
+            )
+
+        if len(user_ids) > 10:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Maximum 10 users for comparison",
+            )
+
+        res = await _get_compare_points(db, tg_userid, user_ids)
+        return res
+
+    except HTTPException:
+        raise
+    except EmailCodeRequiredError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email code required",
+        )
+    except Exception as e:
+        logger.error(f"Error comparing points: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to compare points",
+        )
     finally:
         await db.disconnect()

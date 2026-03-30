@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, ChevronDown, ChevronUp, ArrowLeft, TrendingUp, Loader2, RefreshCw, Award, BookOpen } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, ArrowLeft, TrendingUp, Loader2, RefreshCw, Award, BookOpen, Users } from 'lucide-react';
 import pointsService from '../services/pointsService';
 
 // Компонент прогресс-бара с анимацией
@@ -240,7 +240,7 @@ const LoadingSpinner = () => {
     );
 };
 
-const PointsScreen = ({ initData, onBack, onApiError }) => {
+const PointsScreen = ({ initData, onBack, onApiError, onCompare }) => {
     const [points, setPoints] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -348,19 +348,32 @@ const PointsScreen = ({ initData, onBack, onApiError }) => {
             className="p-4 w-full max-w-md mx-auto min-h-screen flex flex-col bg-[var(--bg-color)]"
         >
             {/* Заголовок с кнопкой назад */}
-            <div className="flex items-center mb-6 sticky top-0 z-10 py-2 bg-[var(--bg-color)]/80 backdrop-blur-md -mx-4 px-4">
-                <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    className="mr-3 p-2 rounded-full hover:bg-black/5 transition-colors text-[var(--text-color)]"
-                    onClick={onBack}
-                >
-                    <ArrowLeft size={24} />
-                </motion.button>
-                <h1 className="text-2xl font-bold text-[var(--text-color)] flex items-center">
-                    <Award className="mr-2 text-[var(--button-color)]" size={28} />
-                    Мои баллы
-                </h1>
+            <div className="flex items-center justify-between mb-6 sticky top-0 z-10 py-2 bg-[var(--bg-color)]/80 backdrop-blur-md -mx-4 px-4">
+                <div className="flex items-center">
+                    <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        className="mr-3 p-2 rounded-full hover:bg-black/5 transition-colors text-[var(--text-color)]"
+                        onClick={onBack}
+                    >
+                        <ArrowLeft size={24} />
+                    </motion.button>
+                    <h1 className="text-2xl font-bold text-[var(--text-color)] flex items-center">
+                        <Award className="mr-2 text-[var(--button-color)]" size={28} />
+                        Мои баллы
+                    </h1>
+                </div>
+                {onCompare && (
+                    <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--button-color)] text-white text-sm font-medium shadow-lg shadow-blue-500/20"
+                        onClick={onCompare}
+                    >
+                        <Users size={16} />
+                        Сравнить
+                    </motion.button>
+                )}
             </div>
 
             {/* Счетчик автоматов */}

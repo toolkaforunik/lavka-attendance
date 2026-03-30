@@ -9,6 +9,7 @@ import EmailCodeForm from './components/EmailCodeForm';
 import MarkMultipleScreen from './components/MarkMultipleScreen';
 import MassMarkingProcess from './components/MassMarkingProcess';
 import PointsScreen from './components/PointsScreen';
+import ComparePointsScreen from './components/ComparePointsScreen';
 import AdminPanel from './components/AdminPanel';
 import ScheduleScreen from './components/ScheduleScreen';
 import GroupUniversityStatus from './components/GroupUniversityStatus';
@@ -21,7 +22,7 @@ const App = () => {
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [screen, setScreen] = useState('main'); // 'main', 'login', 'emailCode', 'markMultiple', 'marking', 'unauthorized', 'points', 'admin', 'schedule', 'groupStatus'
+  const [screen, setScreen] = useState('main'); // 'main', 'login', 'emailCode', 'markMultiple', 'marking', 'unauthorized', 'points', 'comparePoints', 'admin', 'schedule', 'groupStatus'
   const [initData, setInitData] = useState('');
   const [markingData, setMarkingData] = useState(null);
 
@@ -172,6 +173,11 @@ const App = () => {
   // Function to handle viewing BRS points
   const handleViewPoints = () => {
     setScreen('points');
+  };
+
+  // Function to handle comparing BRS points
+  const handleComparePoints = () => {
+    setScreen('comparePoints');
   };
 
   // Function to handle admin panel
@@ -357,6 +363,17 @@ const App = () => {
               <PointsScreen
                   initData={initData}
                   onBack={handleBackToMain}
+                  onCompare={handleComparePoints}
+              />
+            </PageTransition>
+          );
+
+        case 'comparePoints':
+          return (
+            <PageTransition key="comparePoints">
+              <ComparePointsScreen
+                  initData={initData}
+                  onBack={() => setScreen('points')}
               />
             </PageTransition>
           );
