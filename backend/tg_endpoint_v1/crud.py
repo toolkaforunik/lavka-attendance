@@ -10,7 +10,7 @@ import blackboxprotobuf
 from PIL import Image
 from pyzbar.pyzbar import decode as decode_qr
 
-from backend.config import BOT_TOKEN
+from backend.config import BOT_TOKEN, create_telegram_session
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ async def send_telegram_message(
     if reply_markup:
         payload["reply_markup"] = reply_markup
 
-    async with aiohttp.ClientSession() as session:
+    async with create_telegram_session() as session:
         async with session.post(url, json=payload) as response:
             return await response.json()
 
@@ -66,7 +66,7 @@ async def send_telegram_invoice(
         "prices": invoice_data["prices"],
     }
 
-    async with aiohttp.ClientSession() as session:
+    async with create_telegram_session() as session:
         async with session.post(url, json=payload) as response:
             return await response.json()
 
@@ -84,7 +84,7 @@ async def answer_callback_query(
     if text:
         payload["text"] = text
 
-    async with aiohttp.ClientSession() as session:
+    async with create_telegram_session() as session:
         async with session.post(url, json=payload) as response:
             return await response.json()
 
@@ -111,7 +111,7 @@ async def answer_pre_checkout_query(
         else:
             payload = {"pre_checkout_query_id": query_id, "ok": True}
 
-        async with aiohttp.ClientSession() as session:
+        async with create_telegram_session() as session:
             async with session.post(url, json=payload) as response:
                 return await response.json()
     except Exception as e:
@@ -134,7 +134,7 @@ async def get_telegram_file(file_id: str) -> Optional[bytes]:
     try:
         # Получаем путь к файлу
         url = f"https://api.telegram.org/bot{BOT_TOKEN}/getFile"
-        async with aiohttp.ClientSession() as session:
+        async with create_telegram_session() as session:
             async with session.get(url, params={"file_id": file_id}) as response:
                 result = await response.json()
                 if not result.get("ok"):

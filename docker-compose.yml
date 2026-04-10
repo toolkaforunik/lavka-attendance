@@ -71,6 +71,13 @@ services:
       redis:
         condition: service_healthy
 
+networks:
+  default:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: "fd00:dead:beef::/48"
+
 volumes:
   postgres_data_new:
   redis_data:

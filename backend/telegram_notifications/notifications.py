@@ -1,9 +1,7 @@
 import asyncio
 import logging
 
-import aiohttp
-
-from backend.config import BOT_TOKEN
+from backend.config import BOT_TOKEN, create_telegram_session
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +16,7 @@ async def send_telegram_message(chat_id: int, text: str) -> bool:
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
 
     try:
-        async with aiohttp.ClientSession() as session:
+        async with create_telegram_session() as session:
             async with session.post(url, json=payload, timeout=10) as response:
                 if response.status == 200:
                     return True

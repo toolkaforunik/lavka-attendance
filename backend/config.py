@@ -1,5 +1,7 @@
 import os
+import socket
 
+import aiohttp
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -59,3 +61,9 @@ SESSION_TTL_SECONDS = 3600  # 1 hour
 
 # Export
 MAX_EXPORT_ROWS = 10000
+
+
+def create_telegram_session(**kwargs) -> aiohttp.ClientSession:
+    """Создаёт aiohttp сессию с принудительным IPv6 для обхода блокировки Telegram."""
+    connector = aiohttp.TCPConnector(family=socket.AF_INET6)
+    return aiohttp.ClientSession(connector=connector, **kwargs)
