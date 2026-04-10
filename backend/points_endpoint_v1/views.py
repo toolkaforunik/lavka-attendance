@@ -8,7 +8,7 @@ from backend.utils_helper import db
 
 logger = logging.getLogger(__name__)
 
-from .crud import _get_compare_points, _getter_pr
+from .crud import _get_attendance_forecast, _get_compare_points, _getter_pr
 
 router = APIRouter(prefix="/api", tags=["Point"])
 
@@ -45,6 +45,34 @@ async def get_us_point(tg_userid=Depends(init_data)):
             detail="Failed to retrieve points",
         )
 
+    finally:
+        await db.disconnect()
+
+
+@router.get("/get_attendance_forecast")
+async def get_attendance_forecast(tg_userid=Depends(init_data)):
+    """
+    Рассчитывает предварительные баллы за посещаемость по всем дисциплинам.
+
+    Формула: 30 / (всего_занятий − кол_У) × кол_посещений(+)
+    """
+    try:
+        await db.connect()
+
+        res = await _get_attendance_forecast(db, tg_userid)
+        return res
+
+    except EmailCodeRequiredError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email code required",
+        )
+    except Exception as e:
+        logger.error(f"Error getting attendance forecast for user {tg_userid}: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to calculate attendance forecast",
+        )
     finally:
         await db.disconnect()
 
