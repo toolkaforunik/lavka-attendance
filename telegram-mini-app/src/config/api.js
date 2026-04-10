@@ -51,6 +51,7 @@ export const API_ENDPOINTS = {
     GET_COUNT_USERS: 'get_count_users',
     GET_POINTS: 'get_points',
     GET_POINTS_COMPARE: 'get_points_compare',
+    GET_ATTENDANCE_FORECAST: 'get_attendance_forecast',
 
     // Расписание
     GET_SCHEDULE: 'schedule/',

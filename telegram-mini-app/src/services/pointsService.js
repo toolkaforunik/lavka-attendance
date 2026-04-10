@@ -79,6 +79,71 @@ const pointsService = {
             initData,
             user_ids: userIds,
         });
+    },
+
+    /**
+     * Получение прогноза баллов за посещаемость
+     * Формула: 30 / (всего_занятий − кол_У) × кол_посещений(+)
+     * @param {string} initData - Данные инициализации Telegram
+     * @returns {Promise} - Промис с прогнозом по каждому предмету
+     */
+    getAttendanceForecast: async (initData) => {
+        if (isDemoMode()) {
+            await demoDelay();
+            return [
+                {
+                    subject: 'Математический анализ', score: 16.88, max_score: 30,
+                    total_lessons: 16, present: 9, absent: 2, excused: 0, future: 5,
+                    future_lessons: [
+                        { date: '2026-04-14', time: '10:20', type: 'ЛК', will_attend: false },
+                        { date: '2026-04-16', time: '12:40', type: 'ПР', will_attend: false },
+                        { date: '2026-04-21', time: '10:20', type: 'ЛК', will_attend: false },
+                        { date: '2026-04-23', time: '12:40', type: 'ПР', will_attend: false },
+                        { date: '2026-04-28', time: '10:20', type: 'ЛК', will_attend: false },
+                    ]
+                },
+                {
+                    subject: 'Физика', score: 18.0, max_score: 30,
+                    total_lessons: 12, present: 6, absent: 2, excused: 0, future: 4,
+                    future_lessons: [
+                        { date: '2026-04-15', time: '08:30', type: 'ЛК', will_attend: false },
+                        { date: '2026-04-17', time: '14:20', type: 'ПР', will_attend: false },
+                        { date: '2026-04-22', time: '08:30', type: 'ЛК', will_attend: false },
+                        { date: '2026-04-24', time: '14:20', type: 'ПР', will_attend: false },
+                    ]
+                },
+                {
+                    subject: 'Операционные системы', score: 22.5, max_score: 30,
+                    total_lessons: 10, present: 6, absent: 1, excused: 1, future: 2,
+                    future_lessons: [
+                        { date: '2026-04-18', time: '10:20', type: 'ПР', will_attend: false },
+                        { date: '2026-04-25', time: '10:20', type: 'ПР', will_attend: false },
+                    ]
+                },
+            ];
+        }
+        try {
+            const response = await fetch(`/api/${API_ENDPOINTS.GET_ATTENDANCE_FORECAST}?initData=${encodeURIComponent(initData)}`);
+            const responseText = await response.text();
+
+            if (responseText.includes("Прокси не хватает. Оформи подписку") ||
+                responseText.includes("Оформи/Продли Подписку")) {
+                throw new Error("SUBSCRIPTION_ERROR: Требуется подписка");
+            }
+
+            try {
+                return JSON.parse(responseText);
+            } catch (e) {
+                if (response.ok) return [];
+                throw new Error(responseText || "Ошибка получения прогноза посещаемости");
+            }
+        } catch (error) {
+            const errorType = determineErrorType(error.message);
+            if (errorType === ERROR_TYPES.SUBSCRIPTION_REQUIRED && !error.message.includes("SUBSCRIPTION_ERROR")) {
+                throw new Error(`SUBSCRIPTION_ERROR: ${error.message}`);
+            }
+            throw error;
+        }
     }
 };
 
