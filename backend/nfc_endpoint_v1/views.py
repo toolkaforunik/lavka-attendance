@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from backend.attendance import _handle_email_code_result, send_email_code_notification
 from backend.dependencies import init_data
+from backend.nfc_sync import sync_delete_nfc_card_proxy
 from backend.mirea_api.get_acs_events import (
     determine_university_status,
     get_acs_events_for_date,
@@ -289,6 +290,7 @@ async def delete_nfc_card(card_id: int, tg_userid: int = Depends(init_data)):
         deleted = await db.delete_nfc_card(card_id, owner_group)
 
         if deleted:
+            await sync_delete_nfc_card_proxy(card_id)
             return NfcCardDeleteResponse(
                 status="success", message="NFC card deleted successfully"
             )

@@ -1084,6 +1084,24 @@ class DBModel:
 
             return {"cards": [dict(r) for r in rows], "total": total}
 
+    async def get_nfc_card_by_db_id(self, db_id: int):
+        """Возвращает NFC карту по database id."""
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT id, card_id, name, owner_group FROM nfc_cards WHERE id = $1",
+                db_id,
+            )
+            return dict(row) if row else None
+
+    async def get_nfc_card_ids_by_db_ids(self, db_ids: list):
+        """Возвращает список NFC card_id по списку database id."""
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT card_id FROM nfc_cards WHERE id = ANY($1::int[])",
+                db_ids,
+            )
+            return [row["card_id"] for row in rows]
+
     async def admin_delete_nfc_card(self, tg_userid: int, card_db_id: int):
         """
         Удаляет NFC карту по id (для админов).

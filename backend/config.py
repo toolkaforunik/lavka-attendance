@@ -64,6 +64,10 @@ MAX_EXPORT_ROWS = 10000
 
 TELEGRAM_API_BASE = "https://apitg.mxl.wtf"
 
+# Proxy API (mirea-nfc-pass-api) для синхронизации NFC карт
+PROXY_API_URL = os.getenv("PROXY_API_URL", "")
+PROXY_API_SERVICE_KEY = os.getenv("TRUSTED_SERVICE_API_KEY", "")
+
 
 def create_telegram_session(**kwargs) -> aiohttp.ClientSession:
     """Создаёт aiohttp сессию для Telegram API."""

@@ -11,6 +11,7 @@ from backend.audit import audit_service
 from backend.auth import verify_init_data
 from backend.config import ADMIN_LEVEL_SUPER, BOT_TOKEN
 from backend.dependencies import init_data
+from backend.nfc_sync import sync_delete_nfc_card_proxy
 from backend.utils_helper import db
 
 from .crud import (
@@ -215,11 +216,17 @@ async def delete_admin_nfc_card(
     card_id: int,
     tg_user_id: int = Depends(init_data),
 ) -> Dict[str, str]:
-    """Удаляет NFC карту по id."""
+    """Удаляет NFC карту по id (database id)."""
     try:
         await db.connect()
+        # Получаем card_id (NFC ID) перед удалением для синхронизации
+        card = await db.get_nfc_card_by_db_id(card_id)
+        if not card:
+            raise HTTPException(status_code=404, detail="Card not found")
+
         deleted = await db.admin_delete_nfc_card(tg_user_id, card_id)
         if deleted:
+            await sync_delete_nfc_card_proxy(card["card_id"])
             return {"status": "success", "message": "NFC card deleted"}
         raise HTTPException(status_code=404, detail="Card not found")
     except HTTPException:
@@ -241,7 +248,16 @@ async def bulk_delete_admin_nfc_cards(
         await db.connect()
         if not data.card_ids:
             raise HTTPException(status_code=400, detail="No card_ids provided")
+
+        # Получаем NFC card_id для синхронизации перед удалением
+        nfc_card_ids = await db.get_nfc_card_ids_by_db_ids(data.card_ids)
+
         count = await db.admin_bulk_delete_nfc_cards(tg_user_id, data.card_ids)
+
+        # Синхронизируем удаление в proxy-api
+        for nfc_id in nfc_card_ids:
+            await sync_delete_nfc_card_proxy(nfc_id)
+
         return {"status": "success", "deleted": count}
     except HTTPException:
         raise
