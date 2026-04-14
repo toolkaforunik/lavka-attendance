@@ -24,7 +24,20 @@ npm run dev      # dev server
 npm run build    # production build
 npm run lint
 
-# Docker
+# Docker (production image via ghcr.io)
+# Перед каждым пушем в main — собрать образ и запушить в GitHub Packages:
+sudo docker build \
+  --build-arg VITE_API_URL=https://apimiramarman.yuuri.online \
+  --build-arg VITE_SUPPORT_USERNAME=toker567 \
+  --build-arg VITE_NEWS_CHANNEL_URL=https://t.me/yoattend \
+  --build-arg VITE_BOT_USERNAME=YoAttendBot \
+  -t ghcr.io/mixelka75/mireapprove:latest .
+sudo docker push ghcr.io/mixelka75/mireapprove:latest
+
+# На сервере (деплой без сборки):
+# docker pull ghcr.io/mixelka75/mireapprove:latest && docker-compose up -d
+
+# Локальная разработка
 docker-compose up -d                    # start services
 docker-compose down -v                  # stop and remove volumes
 docker logs mireapprove-app-new         # view logs
