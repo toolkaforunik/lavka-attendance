@@ -12,6 +12,7 @@ import AnalyticsDashboard from './admin/AnalyticsDashboard';
 import AuditLogViewer from './admin/AuditLogViewer';
 import BulkImport from './admin/BulkImport';
 import UserActionLogs from './admin/UserActionLogs';
+import StudentsList from './admin/StudentsList';
 import { SkeletonUserList, SkeletonAdminStats } from './ui/skeleton';
 
 // Уровни админа
@@ -768,6 +769,7 @@ const AdminPanel = ({ onBack, initData, adminLevel = 1 }) => {
             <div className="flex mb-6 border-b border-white/10 overflow-x-auto no-scrollbar">
                 {[
                     { id: 'dashboard', label: 'Дашборд', icon: Activity },
+                    { id: 'students', label: 'Студенты', icon: User, minLevel: 3 },
                     { id: 'users', label: 'Пользователи', icon: Users },
                     { id: 'admins', label: 'Админы', icon: ShieldCheck },
                     { id: 'analytics', label: 'Аналитика', icon: BarChart3, minLevel: 3 },
@@ -880,6 +882,19 @@ const AdminPanel = ({ onBack, initData, adminLevel = 1 }) => {
                                 <ChevronRight className="w-5 h-5 text-[var(--hint-color)]" />
                             </motion.button>
                         </div>
+                    </motion.div>
+                )}
+
+                {/* Students Tab */}
+                {activeTab === 'students' && (
+                    <motion.div
+                        key="students"
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -20 }}
+                        transition={{ duration: 0.2 }}
+                    >
+                        <StudentsList initData={initData} />
                     </motion.div>
                 )}
 

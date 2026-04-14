@@ -1028,6 +1028,67 @@ class DBModel:
                 offset,
             )
 
+    async def get_students(
+        self, tg_userid: int, offset: int = 0, limit: int = 24,
+        group_name: str = None, search: str = None,
+    ):
+        """
+        Получает список студентов (admin_lvl = 0) с пагинацией.
+
+        Args:
+            tg_userid: Telegram ID администратора
+            offset: Смещение для пагинации
+            limit: Количество записей
+            group_name: Фильтр по группе
+            search: Поиск по login, fio, tg_userid
+
+        Returns:
+            dict с ключами students, total
+        """
+        async with self.pool.acquire() as conn:
+            assert (
+                await conn.fetchval(
+                    """SELECT admin_lvl FROM users WHERE tg_userid=$1""", tg_userid
+                )
+                >= ADMIN_LEVEL_SUPER
+            ), "Не достаточно прав"
+
+            conditions = ["admin_lvl = 0"]
+            params = []
+            idx = 1
+
+            if group_name:
+                conditions.append(f"group_name = ${idx}")
+                params.append(group_name)
+                idx += 1
+
+            if search:
+                conditions.append(
+                    f"(login ILIKE ${idx} OR fio ILIKE ${idx} OR CAST(tg_userid AS TEXT) = ${idx + 1})"
+                )
+                params.append(f"%{search}%")
+                params.append(search)
+                idx += 2
+
+            where = " AND ".join(conditions)
+
+            total = await conn.fetchval(
+                f"SELECT COUNT(*) FROM users WHERE {where}", *params
+            )
+
+            rows = await conn.fetch(
+                f"""
+                SELECT tg_userid, login, group_name, admin_lvl, fio
+                FROM users
+                WHERE {where}
+                ORDER BY group_name, login
+                LIMIT {limit} OFFSET {offset}
+                """,
+                *params,
+            )
+
+            return {"students": [dict(r) for r in rows], "total": total}
+
     async def get_admin(self, tg_userid: int):
         """
         Получает список всех администраторов (требуется admin_lvl >= 1).

@@ -187,6 +187,28 @@ async def get_all_admin(tg_user_id: int = Depends(init_data)) -> Any:
         await db.disconnect()
 
 
+@router.get("/admin/students")
+async def get_students(
+    offset: int = 0,
+    group_name: Optional[str] = None,
+    search: Optional[str] = None,
+    tg_user_id: int = Depends(init_data),
+) -> Dict[str, Any]:
+    """
+    Получает список студентов (admin_lvl = 0) с пагинацией и фильтрами.
+    """
+    try:
+        await db.connect()
+        return await db.get_students(
+            tg_user_id, offset=offset, group_name=group_name, search=search,
+        )
+    except Exception as e:
+        logger.error(f"Error in get_students for {tg_user_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    finally:
+        await db.disconnect()
+
+
 @router.delete("/admin/delete_user")
 async def admin_delete_user(data: DeleteUserByAdmin) -> Dict[str, str]:
     """

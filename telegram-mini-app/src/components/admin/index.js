@@ -9,3 +9,4 @@ export { default as AnalyticsDashboard } from './AnalyticsDashboard';
 export { default as AuditLogViewer } from './AuditLogViewer';
 export { default as BulkImport } from './BulkImport';
 export { default as UserActionLogs } from './UserActionLogs';
+export { default as StudentsList } from './StudentsList';
