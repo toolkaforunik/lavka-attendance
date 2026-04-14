@@ -35,16 +35,7 @@ services:
       retries: 5
 
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-}
-        VITE_SUPPORT_USERNAME: ${SUPPORT_USERNAME:-}
-        VITE_NEWS_CHANNEL_URL: ${NEWS_CHANNEL_URL:-}
-        VITE_BOT_USERNAME: ${BOT_USERNAME:-}
-        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-false}
-    image: mireapprove:latest
+    image: ghcr.io/mixelka75/mireapprove:latest
     container_name: mireapprove-app-new
     environment:
       - DSN=${DSN}
@@ -70,13 +61,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-
-networks:
-  default:
-    enable_ipv6: true
-    ipam:
-      config:
-        - subnet: "fd00:dead:beef::/48"
 
 volumes:
   postgres_data_new:
