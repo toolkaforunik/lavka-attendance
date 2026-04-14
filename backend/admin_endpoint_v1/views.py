@@ -23,6 +23,7 @@ from .crud import (
     _update_user,
 )
 from .schemas import (
+    BulkDeleteNfcCardsRequest,
     BulkDeleteRequest,
     BulkEditRequest,
     BulkImportRequest,
@@ -187,23 +188,65 @@ async def get_all_admin(tg_user_id: int = Depends(init_data)) -> Any:
         await db.disconnect()
 
 
-@router.get("/admin/students")
-async def get_students(
+@router.get("/admin/nfc-cards")
+async def get_admin_nfc_cards(
     offset: int = 0,
     group_name: Optional[str] = None,
     search: Optional[str] = None,
     tg_user_id: int = Depends(init_data),
 ) -> Dict[str, Any]:
     """
-    Получает список студентов (admin_lvl = 0) с пагинацией и фильтрами.
+    Получает все NFC карты (пропуска) с пагинацией и фильтрами.
     """
     try:
         await db.connect()
-        return await db.get_students(
+        return await db.get_all_nfc_cards(
             tg_user_id, offset=offset, group_name=group_name, search=search,
         )
     except Exception as e:
-        logger.error(f"Error in get_students for {tg_user_id}: {e}", exc_info=True)
+        logger.error(f"Error in get_admin_nfc_cards for {tg_user_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    finally:
+        await db.disconnect()
+
+
+@router.delete("/admin/nfc-cards/{card_id}")
+async def delete_admin_nfc_card(
+    card_id: int,
+    tg_user_id: int = Depends(init_data),
+) -> Dict[str, str]:
+    """Удаляет NFC карту по id."""
+    try:
+        await db.connect()
+        deleted = await db.admin_delete_nfc_card(tg_user_id, card_id)
+        if deleted:
+            return {"status": "success", "message": "NFC card deleted"}
+        raise HTTPException(status_code=404, detail="Card not found")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in delete_admin_nfc_card: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    finally:
+        await db.disconnect()
+
+
+@router.delete("/admin/nfc-cards-bulk")
+async def bulk_delete_admin_nfc_cards(
+    data: BulkDeleteNfcCardsRequest,
+) -> Dict[str, Any]:
+    """Массово удаляет NFC карты по списку id."""
+    try:
+        tg_user_id = verify_init_data(data.initData, BOT_TOKEN)
+        await db.connect()
+        if not data.card_ids:
+            raise HTTPException(status_code=400, detail="No card_ids provided")
+        count = await db.admin_bulk_delete_nfc_cards(tg_user_id, data.card_ids)
+        return {"status": "success", "deleted": count}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in bulk_delete_admin_nfc_cards: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     finally:
         await db.disconnect()

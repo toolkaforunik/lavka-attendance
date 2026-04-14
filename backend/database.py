@@ -1028,22 +1028,19 @@ class DBModel:
                 offset,
             )
 
-    async def get_students(
+    async def get_all_nfc_cards(
         self, tg_userid: int, offset: int = 0, limit: int = 24,
         group_name: str = None, search: str = None,
     ):
         """
-        Получает список студентов (admin_lvl = 0) с пагинацией.
+        Получает все NFC карты для админ-панели с пагинацией.
 
         Args:
             tg_userid: Telegram ID администратора
             offset: Смещение для пагинации
             limit: Количество записей
             group_name: Фильтр по группе
-            search: Поиск по login, fio, tg_userid
-
-        Returns:
-            dict с ключами students, total
+            search: Поиск по имени или card_id
         """
         async with self.pool.acquire() as conn:
             assert (
@@ -1053,41 +1050,75 @@ class DBModel:
                 >= ADMIN_LEVEL_SUPER
             ), "Не достаточно прав"
 
-            conditions = ["admin_lvl = 0"]
+            conditions = []
             params = []
             idx = 1
 
             if group_name:
-                conditions.append(f"group_name = ${idx}")
+                conditions.append(f"owner_group = ${idx}")
                 params.append(group_name)
                 idx += 1
 
             if search:
                 conditions.append(
-                    f"(login ILIKE ${idx} OR fio ILIKE ${idx} OR CAST(tg_userid AS TEXT) = ${idx + 1})"
+                    f"(name ILIKE ${idx} OR CAST(card_id AS TEXT) LIKE ${idx})"
                 )
                 params.append(f"%{search}%")
-                params.append(search)
-                idx += 2
+                idx += 1
 
-            where = " AND ".join(conditions)
+            where = (" WHERE " + " AND ".join(conditions)) if conditions else ""
 
             total = await conn.fetchval(
-                f"SELECT COUNT(*) FROM users WHERE {where}", *params
+                f"SELECT COUNT(*) FROM nfc_cards{where}", *params
             )
 
             rows = await conn.fetch(
                 f"""
-                SELECT tg_userid, login, group_name, admin_lvl, fio
-                FROM users
-                WHERE {where}
-                ORDER BY group_name, login
+                SELECT id, card_id, tg_userid, name, owner_group, added_by, created_at
+                FROM nfc_cards{where}
+                ORDER BY created_at DESC
                 LIMIT {limit} OFFSET {offset}
                 """,
                 *params,
             )
 
-            return {"students": [dict(r) for r in rows], "total": total}
+            return {"cards": [dict(r) for r in rows], "total": total}
+
+    async def admin_delete_nfc_card(self, tg_userid: int, card_db_id: int):
+        """
+        Удаляет NFC карту по id (для админов).
+        """
+        async with self.pool.acquire() as conn:
+            assert (
+                await conn.fetchval(
+                    """SELECT admin_lvl FROM users WHERE tg_userid=$1""", tg_userid
+                )
+                >= ADMIN_LEVEL_SUPER
+            ), "Не достаточно прав"
+
+            result = await conn.execute(
+                "DELETE FROM nfc_cards WHERE id = $1", card_db_id
+            )
+            return "DELETE 1" in result
+
+    async def admin_bulk_delete_nfc_cards(self, tg_userid: int, card_ids: list):
+        """
+        Массово удаляет NFC карты по id (для админов).
+        """
+        async with self.pool.acquire() as conn:
+            assert (
+                await conn.fetchval(
+                    """SELECT admin_lvl FROM users WHERE tg_userid=$1""", tg_userid
+                )
+                >= ADMIN_LEVEL_SUPER
+            ), "Не достаточно прав"
+
+            result = await conn.execute(
+                "DELETE FROM nfc_cards WHERE id = ANY($1::int[])", card_ids
+            )
+            # "DELETE N"
+            count = int(result.split()[-1]) if result else 0
+            return count
 
     async def get_admin(self, tg_userid: int):
         """

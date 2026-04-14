@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
-    Search, Trash2, Loader2, User, ChevronLeft, ChevronRight,
-    CheckSquare, Square, AlertTriangle, X, Filter
+    Search, Trash2, Loader2, CreditCard, ChevronLeft, ChevronRight,
+    CheckSquare, Square, AlertTriangle, Filter
 } from 'lucide-react';
 
-const STUDENTS_PER_PAGE = 20;
+const CARDS_PER_PAGE = 20;
 
-const StudentsList = ({ initData }) => {
-    const [students, setStudents] = useState([]);
+const NfcCardsList = ({ initData }) => {
+    const [cards, setCards] = useState([]);
     const [loading, setLoading] = useState(true);
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(0);
@@ -26,20 +26,20 @@ const StudentsList = ({ initData }) => {
         setTimeout(() => setNotification(null), 3000);
     };
 
-    const fetchStudents = useCallback(async () => {
+    const fetchCards = useCallback(async () => {
         setLoading(true);
         try {
-            let url = `/api/admin/students?initData=${encodeURIComponent(initData)}&offset=${page * STUDENTS_PER_PAGE}`;
+            let url = `/api/admin/nfc-cards?initData=${encodeURIComponent(initData)}&offset=${page * CARDS_PER_PAGE}`;
             if (filterGroup) url += `&group_name=${encodeURIComponent(filterGroup)}`;
             if (search.trim()) url += `&search=${encodeURIComponent(search.trim())}`;
 
             const res = await fetch(url);
             if (!res.ok) throw new Error(`Error: ${res.status}`);
             const data = await res.json();
-            setStudents(data.students || []);
+            setCards(data.cards || []);
             setTotal(data.total || 0);
         } catch (e) {
-            console.error('Error fetching students:', e);
+            console.error('Error fetching NFC cards:', e);
         } finally {
             setLoading(false);
         }
@@ -57,10 +57,8 @@ const StudentsList = ({ initData }) => {
         }
     }, [initData]);
 
-    useEffect(() => { fetchStudents(); }, [fetchStudents]);
+    useEffect(() => { fetchCards(); }, [fetchCards]);
     useEffect(() => { fetchGroups(); }, [fetchGroups]);
-
-    // Сброс страницы при смене фильтров
     useEffect(() => { setPage(0); setSelected(new Set()); }, [search, filterGroup]);
 
     const toggleSelect = (id) => {
@@ -72,10 +70,10 @@ const StudentsList = ({ initData }) => {
     };
 
     const toggleAll = () => {
-        if (selected.size === students.length) {
+        if (selected.size === cards.length) {
             setSelected(new Set());
         } else {
-            setSelected(new Set(students.map(s => s.tg_userid)));
+            setSelected(new Set(cards.map(c => c.id)));
         }
     };
 
@@ -83,20 +81,20 @@ const StudentsList = ({ initData }) => {
         if (selected.size === 0) return;
         setDeleting(true);
         try {
-            const res = await fetch('/api/admin/bulk_delete', {
+            const res = await fetch('/api/admin/nfc-cards-bulk', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     initData,
-                    target_tg_userids: [...selected]
+                    card_ids: [...selected]
                 })
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || 'Error');
-            showNotif(`Удалено: ${data.deleted?.length || 0}`);
+            showNotif(`Удалено: ${data.deleted || 0}`);
             setSelected(new Set());
             setShowConfirm(false);
-            fetchStudents();
+            fetchCards();
         } catch (e) {
             showNotif(e.message, 'error');
         } finally {
@@ -104,19 +102,17 @@ const StudentsList = ({ initData }) => {
         }
     };
 
-    const handleDeleteOne = async (tg_userid) => {
+    const handleDeleteOne = async (id) => {
         setDeleting(true);
         try {
-            const res = await fetch('/api/admin/delete_user', {
+            const res = await fetch(`/api/admin/nfc-cards/${id}?initData=${encodeURIComponent(initData)}`, {
                 method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ initData, target_tg_userid: tg_userid })
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || 'Error');
-            showNotif('Студент удален');
-            setSelected(prev => { const n = new Set(prev); n.delete(tg_userid); return n; });
-            fetchStudents();
+            showNotif('Пропуск удален');
+            setSelected(prev => { const n = new Set(prev); n.delete(id); return n; });
+            fetchCards();
         } catch (e) {
             showNotif(e.message, 'error');
         } finally {
@@ -124,11 +120,10 @@ const StudentsList = ({ initData }) => {
         }
     };
 
-    const totalPages = Math.ceil(total / STUDENTS_PER_PAGE);
+    const totalPages = Math.ceil(total / CARDS_PER_PAGE);
 
     return (
         <div>
-            {/* Notification */}
             {notification && (
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
@@ -149,7 +144,7 @@ const StudentsList = ({ initData }) => {
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--hint-color)]" />
                         <input
                             type="text"
-                            placeholder="Поиск по логину, ФИО, ID..."
+                            placeholder="Поиск по имени или ID карты..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-[var(--text-color)] text-sm focus:outline-none focus:border-[var(--button-color)]/50"
@@ -183,17 +178,17 @@ const StudentsList = ({ initData }) => {
                 )}
             </div>
 
-            {/* Header with select all & bulk delete */}
+            {/* Header */}
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                     <button onClick={toggleAll} className="text-[var(--hint-color)] hover:text-[var(--text-color)] transition-colors">
-                        {selected.size === students.length && students.length > 0
+                        {selected.size === cards.length && cards.length > 0
                             ? <CheckSquare size={18} className="text-[var(--button-color)]" />
                             : <Square size={18} />
                         }
                     </button>
                     <span className="text-sm text-[var(--hint-color)]">
-                        {total} студентов{selected.size > 0 && ` (${selected.size} выбрано)`}
+                        {total} пропусков{selected.size > 0 && ` (${selected.size} выбрано)`}
                     </span>
                 </div>
 
@@ -210,33 +205,33 @@ const StudentsList = ({ initData }) => {
                 )}
             </div>
 
-            {/* Students list */}
+            {/* Cards list */}
             {loading ? (
                 <div className="flex justify-center py-12">
                     <Loader2 className="animate-spin text-[var(--button-color)]" size={24} />
                 </div>
-            ) : students.length === 0 ? (
+            ) : cards.length === 0 ? (
                 <div className="text-center py-12 text-[var(--hint-color)]">
-                    Студенты не найдены
+                    Пропуска не найдены
                 </div>
             ) : (
                 <div className="space-y-2">
-                    {students.map((s, i) => (
+                    {cards.map((c, i) => (
                         <motion.div
-                            key={s.tg_userid}
+                            key={c.id}
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: i * 0.02 }}
                             className={`p-3 rounded-xl glass border transition-colors ${
-                                selected.has(s.tg_userid) ? 'border-[var(--button-color)]/50 bg-[var(--button-color)]/5' : 'border-white/10'
+                                selected.has(c.id) ? 'border-[var(--button-color)]/50 bg-[var(--button-color)]/5' : 'border-white/10'
                             }`}
                         >
                             <div className="flex items-center gap-3">
                                 <button
-                                    onClick={() => toggleSelect(s.tg_userid)}
+                                    onClick={() => toggleSelect(c.id)}
                                     className="flex-shrink-0 text-[var(--hint-color)]"
                                 >
-                                    {selected.has(s.tg_userid)
+                                    {selected.has(c.id)
                                         ? <CheckSquare size={18} className="text-[var(--button-color)]" />
                                         : <Square size={18} />
                                     }
@@ -244,20 +239,20 @@ const StudentsList = ({ initData }) => {
 
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-0.5">
-                                        <User size={14} className="text-[var(--text-color)] flex-shrink-0" />
+                                        <CreditCard size={14} className="text-[var(--text-color)] flex-shrink-0" />
                                         <span className="text-[var(--text-color)] text-sm font-medium truncate">
-                                            {s.fio || s.login || `ID: ${s.tg_userid}`}
+                                            {c.name}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2 text-xs text-[var(--hint-color)]">
-                                        {s.group_name && <span>{s.group_name}</span>}
-                                        {s.group_name && s.login && <span>·</span>}
-                                        {s.login && <span>{s.login}</span>}
+                                        <span>ID: {c.card_id}</span>
+                                        <span>·</span>
+                                        <span>{c.owner_group}</span>
                                     </div>
                                 </div>
 
                                 <button
-                                    onClick={() => handleDeleteOne(s.tg_userid)}
+                                    onClick={() => handleDeleteOne(c.id)}
                                     disabled={deleting}
                                     className="flex-shrink-0 p-2 rounded-lg bg-white/5 text-[var(--hint-color)] hover:bg-red-500/20 hover:text-red-500 transition-colors"
                                 >
@@ -304,10 +299,10 @@ const StudentsList = ({ initData }) => {
                             <div className="p-2 rounded-full mr-3 bg-red-500/20 text-red-500">
                                 <AlertTriangle size={24} />
                             </div>
-                            <h3 className="text-lg font-bold text-[var(--text-color)]">Удаление студентов</h3>
+                            <h3 className="text-lg font-bold text-[var(--text-color)]">Удаление пропусков</h3>
                         </div>
                         <p className="text-[var(--hint-color)] mb-6">
-                            Удалить {selected.size} студентов из базы данных? Это действие необратимо.
+                            Удалить {selected.size} пропусков из базы данных? Это действие необратимо.
                         </p>
                         <div className="flex space-x-3">
                             <button
@@ -332,4 +327,4 @@ const StudentsList = ({ initData }) => {
     );
 };
 
-export default StudentsList;
+export default NfcCardsList;

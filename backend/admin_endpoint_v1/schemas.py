@@ -70,6 +70,13 @@ class CheckEmailCodeSession(BaseModel):
 # Bulk operations schemas
 
 
+class BulkDeleteNfcCardsRequest(BaseModel):
+    """Схема для массового удаления NFC карт."""
+
+    initData: str
+    card_ids: list[int]
+
+
 class BulkDeleteRequest(BaseModel):
     """Схема для массового удаления пользователей."""
 
