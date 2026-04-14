@@ -72,28 +72,15 @@ async def lifespan(app: FastAPI):
     # Auto-set Telegram webhook
     if WEBAPP_URL:
         try:
-            import socket
-
             import requests as req
-            from requests.adapters import HTTPAdapter
-            from urllib3.util.connection import allowed_gai_family
 
             from backend.utils_helper import TELEGRAM_API_URL
-
-            # Принудительно IPv6 для обхода блокировки Telegram хостером
-            class IPv6Adapter(HTTPAdapter):
-                def init_poolmanager(self, *args, **kwargs):
-                    kwargs["socket_af"] = socket.AF_INET6
-                    super().init_poolmanager(*args, **kwargs)
-
-            session = req.Session()
-            session.mount("https://", IPv6Adapter())
 
             webhook_url = f"{WEBAPP_URL.rstrip('/')}/api/telegram-webhook"
             webhook_data = {"url": webhook_url, "allowed_updates": ["message", "callback_query"]}
             if TELEGRAM_WEBHOOK_SECRET:
                 webhook_data["secret_token"] = TELEGRAM_WEBHOOK_SECRET
-            resp = session.post(
+            resp = req.post(
                 f"{TELEGRAM_API_URL}/setWebhook",
                 json=webhook_data,
             )
