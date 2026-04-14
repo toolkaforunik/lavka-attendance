@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -9,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.admin_endpoint_v1.views import router as admin_router
 from backend.base_endpoint_v1.views import router as base_router
-from backend.config import ADMIN_LEVEL_SUPER, SUPER_ADMIN, TELEGRAM_WEBHOOK_SECRET, WEBAPP_URL
+from backend.config import ADMIN_LEVEL_SUPER, SUPER_ADMIN, TELEGRAM_API_BASE, BOT_TOKEN, create_telegram_session
 from backend.external_auth_endpoint_v1.views import router as external_auth_router
 from backend.group_endpoint_v1.views import router as group_router
 from backend.markin_endpoint_v1.views import router as markin_router
@@ -19,9 +20,43 @@ from backend.points_endpoint_v1.views import router as points_router
 from backend.redis_client import redis_client
 from backend.schedule_endpoint_v1.views import router as schedule_router
 from backend.tg_endpoint_v1.views import router as tg_router
+from backend.tg_endpoint_v1.polling import process_update
 from backend.utils_helper import db
 
 logger = logging.getLogger(__name__)
+
+
+async def _polling_loop():
+    """Long polling loop — забирает апдейты из Telegram через прокси."""
+    url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/getUpdates"
+    offset = 0
+    logger.info("Telegram long polling started")
+
+    while True:
+        try:
+            params = {"offset": offset, "timeout": 30, "allowed_updates": ["message", "callback_query"]}
+            async with create_telegram_session() as session:
+                async with session.get(url, params=params, timeout=35) as resp:
+                    data = await resp.json()
+
+            if not data.get("ok"):
+                logger.error(f"getUpdates error: {data}")
+                await asyncio.sleep(5)
+                continue
+
+            for update in data.get("result", []):
+                offset = update["update_id"] + 1
+                try:
+                    await process_update(update)
+                except Exception as e:
+                    logger.error(f"Error processing update {update.get('update_id')}: {e}", exc_info=True)
+
+        except asyncio.CancelledError:
+            logger.info("Polling loop cancelled")
+            return
+        except Exception as e:
+            logger.error(f"Polling error: {e}", exc_info=True)
+            await asyncio.sleep(5)
 
 
 @asynccontextmanager
@@ -69,32 +104,27 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Error during admin user setup: {e}")
 
-    # Auto-set Telegram webhook
-    if WEBAPP_URL:
-        try:
-            import requests as req
+    # Удаляем вебхук и запускаем long polling
+    try:
+        async with create_telegram_session() as session:
+            async with session.get(f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/deleteWebhook") as resp:
+                result = await resp.json()
+                if result.get("ok"):
+                    logger.info("Telegram webhook deleted, switching to long polling")
+                else:
+                    logger.error(f"Failed to delete webhook: {result}")
+    except Exception as e:
+        logger.error(f"Error deleting webhook: {e}")
 
-            from backend.utils_helper import TELEGRAM_API_URL
-
-            webhook_url = f"{WEBAPP_URL.rstrip('/')}/api/telegram-webhook"
-            webhook_data = {"url": webhook_url, "allowed_updates": ["message", "callback_query"]}
-            if TELEGRAM_WEBHOOK_SECRET:
-                webhook_data["secret_token"] = TELEGRAM_WEBHOOK_SECRET
-            resp = req.post(
-                f"{TELEGRAM_API_URL}/setWebhook",
-                json=webhook_data,
-            )
-            result = resp.json()
-            if result.get("ok"):
-                logger.info(f"Telegram webhook set to {webhook_url}")
-            else:
-                logger.error(f"Failed to set webhook: {result}")
-        except Exception as e:
-            logger.error(f"Error setting webhook: {e}")
-    else:
-        logger.warning("WEBAPP_URL not set, skipping webhook setup")
+    polling_task = asyncio.create_task(_polling_loop())
 
     yield
+
+    polling_task.cancel()
+    try:
+        await polling_task
+    except asyncio.CancelledError:
+        pass
 
     # Cleanup on shutdown
     await redis_client.disconnect()
