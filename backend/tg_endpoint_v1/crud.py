@@ -10,7 +10,7 @@ import blackboxprotobuf
 from PIL import Image
 from pyzbar.pyzbar import decode as decode_qr
 
-from backend.config import BOT_TOKEN, create_telegram_session
+from backend.config import BOT_TOKEN, TELEGRAM_API_BASE, create_telegram_session
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ async def send_telegram_message(
     """
     Отправляет сообщение через Telegram API.
     """
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/sendMessage"
 
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
 
@@ -54,7 +54,7 @@ async def send_telegram_invoice(
     """
     Отправляет счет Telegram для оплаты в Telegram Stars.
     """
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendInvoice"
+    url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/sendInvoice"
 
     payload = {
         "chat_id": chat_id,
@@ -77,7 +77,7 @@ async def answer_callback_query(
     """
     Отвечает на callback-запрос от inline-кнопки.
     """
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/answerCallbackQuery"
+    url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/answerCallbackQuery"
 
     payload = {"callback_query_id": callback_query_id}
 
@@ -100,7 +100,7 @@ async def answer_pre_checkout_query(
         error_message: Сообщение об ошибке, если платеж не может быть обработан.
     """
     try:
-        url = f"https://api.telegram.org/bot{BOT_TOKEN}/answerPreCheckoutQuery"
+        url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/answerPreCheckoutQuery"
 
         if error_message:
             payload = {
@@ -133,7 +133,7 @@ async def get_telegram_file(file_id: str) -> Optional[bytes]:
     """
     try:
         # Получаем путь к файлу
-        url = f"https://api.telegram.org/bot{BOT_TOKEN}/getFile"
+        url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/getFile"
         async with create_telegram_session() as session:
             async with session.get(url, params={"file_id": file_id}) as response:
                 result = await response.json()
@@ -144,7 +144,7 @@ async def get_telegram_file(file_id: str) -> Optional[bytes]:
 
             # Скачиваем файл
             download_url = (
-                f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file_path}"
+                f"{TELEGRAM_API_BASE}/file/bot{BOT_TOKEN}/{file_path}"
             )
             async with session.get(download_url) as response:
                 if response.status == 200:

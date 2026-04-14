@@ -2,7 +2,7 @@ import datetime
 import json
 import logging
 
-from backend.config import BOT_TOKEN, DSN, ENCRYPTION_KEY
+from backend.config import BOT_TOKEN, DSN, ENCRYPTION_KEY, TELEGRAM_API_BASE
 from backend.database import DBModel
 
 # Dictionary to store active marking sessions
@@ -13,7 +13,7 @@ marking_sessions = {}
 user_states = {}
 
 db = DBModel(DSN, ENCRYPTION_KEY)
-TELEGRAM_API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
+TELEGRAM_API_URL = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}"
 
 try:
     # Создаем отдельный логгер для действий пользователя

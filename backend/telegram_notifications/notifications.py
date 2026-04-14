@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from backend.config import BOT_TOKEN, create_telegram_session
+from backend.config import BOT_TOKEN, TELEGRAM_API_BASE, create_telegram_session
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +11,7 @@ async def send_telegram_message(chat_id: int, text: str) -> bool:
     Отправляет сообщение в Telegram через Bot API.
     Возвращает True если успешно, False если ошибка.
     """
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    url = f"{TELEGRAM_API_BASE}/bot{BOT_TOKEN}/sendMessage"
 
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
 
